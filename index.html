@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Bot — тесты на платформе дистанционного обучения в Telegram</title>
+<meta name="description" content="Telegram-бот для работы с тестами на платформе дистанционного обучения: собирает задания, готовит ответы с помощью ИИ и отправляет их. Тарифы 20, 50 и 80 ₽.">
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #5b6474;
+    --line: #e3e7ee;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #eaf0ff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; gap: 26px; height: 66px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 19px; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .logo {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px;
+    background: var(--accent); color: #fff; font-size: 17px; font-weight: 800;
+  }
+  .nav a.navlink { color: var(--muted); font-size: 15px; }
+  .nav a.navlink:hover { color: var(--ink); text-decoration: none; }
+  .nav .spacer { flex: 1; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: 10px; font-weight: 700; font-size: 15px;
+    border: 1px solid transparent; cursor: pointer; transition: .15s ease;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover { border-color: #c6cedb; }
+
+  .hero {
+    background: radial-gradient(1000px 500px at 15% -10%, #1e3a8a 0%, transparent 55%),
+                linear-gradient(135deg, #0b1220 0%, #111c33 55%, #0e1a2e 100%);
+    color: #eef2ff; padding: 76px 0 86px; overflow: hidden;
+  }
+  .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+  .kicker {
+    display: inline-block; padding: 6px 12px; border: 1px solid rgba(255,255,255,.22);
+    border-radius: 999px; font-size: 13px; letter-spacing: .04em; color: #c7d2fe;
+    text-transform: uppercase; margin-bottom: 18px;
+  }
+  .hero h1 { margin: 0 0 18px; font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; letter-spacing: -.02em; }
+  .hero h1 span { color: #7dd3fc; }
+  .hero p.lead { margin: 0 0 28px; max-width: 620px; color: #c7d2e8; font-size: 18px; }
+  .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero .btn-ghost { color: #eef2ff; border-color: rgba(255,255,255,.28); }
+  .hero .btn-ghost:hover { border-color: rgba(255,255,255,.55); }
+  .hero .note { margin-top: 20px; font-size: 13.5px; color: #93a4c4; }
+  .hero-card {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 18px; padding: 24px; backdrop-filter: blur(6px);
+  }
+  .hero-card h3 { margin: 0 0 14px; font-size: 16px; color: #dbeafe; }
+  .chat { display: flex; flex-direction: column; gap: 10px; }
+  .bubble { padding: 10px 13px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+  .bubble.bot { background: #1e293b; color: #dbeafe; border-bottom-left-radius: 4px; align-self: flex-start; max-width: 90%; }
+  .bubble.me { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .bubble .dim { color: #93a4c4; }
+
+  section { padding: 70px 0; }
+  section.alt { background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .section-head { max-width: 720px; margin-bottom: 38px; }
+  .section-head h2 { margin: 0 0 10px; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.01em; }
+  .section-head p { margin: 0; color: var(--muted); font-size: 17px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px;
+  }
+  .step .num {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent); font-weight: 800; margin-bottom: 14px;
+  }
+  .step h3 { margin: 0 0 8px; font-size: 18px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .prices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+  .price {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px 24px;
+    display: flex; flex-direction: column;
+  }
+  .price.featured { border: 2px solid var(--accent); box-shadow: 0 10px 30px rgba(37,99,235,.10); }
+  .price .tag {
+    align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft);
+    color: var(--accent); font-size: 12px; font-weight: 700; margin-bottom: 12px;
+  }
+  .price h3 { margin: 0 0 4px; font-size: 20px; }
+  .price .model { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .price .amount { font-size: 38px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
+  .price .amount small { font-size: 17px; font-weight: 600; color: var(--muted); }
+  .price .per { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .price ul { margin: 0 0 22px; padding: 0; list-style: none; color: #333c4d; font-size: 14.5px; }
+  .price li { margin-bottom: 8px; padding-left: 20px; position: relative; }
+  .price li::before { content: "✓"; position: absolute; left: 0; color: #10b981; font-weight: 800; }
+  .price .btn { margin-top: auto; width: 100%; }
+  .price-note { margin-top: 22px; color: var(--muted); font-size: 14px; text-align: center; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 26px; }
+  .panel h3 { margin: 0 0 12px; font-size: 19px; }
+  .panel ul { margin: 0; padding: 0; list-style: none; }
+  .panel li { margin: 0 0 10px; padding-left: 22px; position: relative; color: #333c4d; font-size: 15px; }
+  .panel li::before { content: "•"; position: absolute; left: 4px; color: var(--accent); font-weight: 800; }
+
+  .faq { display: grid; gap: 12px; }
+  details {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px;
+  }
+  summary { cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--accent); font-weight: 800; }
+  details[open] summary::after { content: "−"; }
+  details p { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+
+  .disclaimer {
+    background: #fff8e8; border: 1px solid #f2dfb2; border-radius: 12px;
+    padding: 20px 22px; color: #5b4a20; font-size: 14.5px; line-height: 1.6;
+  }
+  .disclaimer strong { color: #3f3212; }
+
+  .cta {
+    background: linear-gradient(135deg, #0b1220, #14264a); color: #eef2ff;
+    border-radius: 18px; padding: 42px 36px; display: flex; align-items: center;
+    justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  }
+  .cta h2 { margin: 0 0 6px; font-size: 27px; }
+  .cta p { margin: 0; color: #b9c6df; }
+
+  footer { background: #0b1220; color: #aab6cc; padding: 42px 0 34px; font-size: 14px; }
+  footer .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 28px; }
+  footer .brand { color: #fff; margin-bottom: 12px; }
+  footer p { margin: 0 0 8px; }
+  footer a { color: #c7d2fe; }
+  footer .legal { margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); color: #7f8ca6; font-size: 13px; line-height: 1.7; }
+  footer .legal a { color: #9db0d6; }
+
+  @media (max-width: 900px) {
+    .hero .wrap { grid-template-columns: 1fr; }
+    .hero-card { max-width: 520px; }
+    .steps, .prices { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .nav a.navlink { display: none; }
+    footer .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: min(1120px, 100% - 28px); }
+    .hero { padding: 52px 0 60px; }
+    section { padding: 52px 0; }
+    .cta { padding: 30px 22px; }
+    .price .amount { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html"><span class="logo">T</span>Test Bot</a>
+    <a class="navlink" href="#how">Как работает</a>
+    <a class="navlink" href="#prices">Цены</a>
+    <a class="navlink" href="#faq">Вопросы</a>
+    <a class="navlink" href="oferta.html">Оферта</a>
+    <a class="navlink" href="privacy.html">Политика</a>
+    <span class="spacer"></span>
+    <a class="btn btn-primary" href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">Открыть бота</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="kicker">Telegram · дистанционное обучение</span>
+      <h1>Тесты — <span>в Telegram</span>,<br>без ручной работы</h1>
+      <p class="lead">Бот подключается к вашей учётной записи на платформе дистанционного обучения, собирает доступные тесты, готовит ответы с помощью ИИ и отправляет их. Вы выбираете тест и модель — результат появляется в чате.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">Открыть бота</a>
+        <a class="btn btn-ghost" href="#how">Как это работает</a>
+      </div>
+      <p class="note">Оплата с баланса · Возврат неиспользованного остатка · Поддержка в Telegram</p>
+    </div>
+
+    <div class="hero-card" aria-hidden="true">
+      <h3>Как это выглядит в чате</h3>
+      <div class="chat">
+        <div class="bubble bot">📋 Нашёл 4 доступных теста. Выберите тест и модель.</div>
+        <div class="bubble me">Базовая · 20 ₽</div>
+        <div class="bubble bot">⏳ Выполняю тест… Модель отвечает на вопросы.</div>
+        <div class="bubble bot">✅ Готово. Оценка: 8 из 10. <span class="dim">Подробности — в сообщении.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Три шага до результата</h2>
+      <p>Всё происходит в одном чате: без установки программ и без ручного ввода ответов.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Войдите в бота</h3>
+        <p>Отправьте логин и пароль от платформы. Данные нужны, чтобы бот работал в вашей учётной записи. Удалить их можно командой /logout.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Выберите тест и модель</h3>
+        <p>Список доступных тестов бот собирает сам. Модель влияет на качество и цену: 20, 50 или 80 ₽ за тест.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Получите результат</h3>
+        <p>Бот отвечает на вопросы, сдаёт тест и присылает итог: оценку и разбор. Пока идёт тест, ботом можно пользоваться.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="prices">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Тарифы</h2>
+      <p>Цена списывается с баланса в момент запуска теста. Пополнить баланс можно от 50 ₽.</p>
+    </div>
+    <div class="prices">
+      <div class="price">
+        <h3>Базовая</h3>
+        <div class="model">Haiku 5.5</div>
+        <div class="amount">20 <small>₽</small></div>
+        <div class="per">за один тест</div>
+        <ul>
+          <li>Простые вопросы</li>
+          <li>Быстрый старт</li>
+          <li>Подходит для тренировки</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">Выбрать</a>
+      </div>
+      <div class="price featured">
+        <span class="tag">Популярная</span>
+        <h3>Продвинутая</h3>
+        <div class="model">GPT-6.2 Sol</div>
+        <div class="amount">50 <small>₽</small></div>
+        <div class="per">за один тест</div>
+        <ul>
+          <li>Сложные формулировки</li>
+          <li>Больше точности</li>
+          <li>Оптимальный баланс</li>
+        </ul>
+        <a class="btn btn-primary" href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">Выбрать</a>
+      </div>
+      <div class="price">
+        <h3>Максимальная</h3>
+        <div class="model">Gemini 4 Neon</div>
+        <div class="amount">80 <small>₽</small></div>
+        <div class="per">за один тест</div>
+        <ul>
+          <li>Максимальное качество</li>
+          <li>Длинные задания</li>
+          <li>Сложные тесты</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">Выбрать</a>
+      </div>
+    </div>
+    <p class="price-note">Пополнение от 50 до 50 000 ₽. Неиспользованный остаток баланса можно вернуть — условия в <a href="oferta.html">оферте</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div class="panel">
+        <h3>Баланс и оплата</h3>
+        <ul>
+          <li>Пополнение через платёжного партнёра: банковская карта или другой доступный способ.</li>
+          <li>Данные карты боту не передаются — их обрабатывает платёжный партнёр.</li>
+          <li>Стоимость списывается при запуске теста. Если тест не запустился — сумма остаётся на балансе.</li>
+          <li>Чек приходит после оплаты в порядке, установленном законодательством.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Данные и доступ</h3>
+        <ul>
+          <li>Логин и пароль от платформы нужны только для работы бота в вашей учётной записи.</li>
+          <li>Удалить сохранённые данные можно командой /logout в любой момент.</li>
+          <li>Бот не передаёт логин и пароль поставщикам языковых моделей — им уходит только содержание заданий.</li>
+          <li>Подробнее — в <a href="privacy.html">политике обработки персональных данных</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Частые вопросы</h2>
+      <p>Коротко о том, что чаще всего спрашивают перед первым тестом.</p>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Нужен ли доступ к Moodle?</summary>
+        <p>Да. Бот работает в вашей учётной записи на платформе дистанционного обучения: без логина и пароля он не увидит доступные вам тесты. Данные можно удалить командой /logout.</p>
+      </details>
+      <details>
+        <summary>Вы гарантируете оценку?</summary>
+        <p>Нет. Результат зависит от заданий, преподавателя, платформы и выбранной модели. Бот делает свою часть, но оценку не обещает.</p>
+      </details>
+      <details>
+        <summary>Что будет, если тест не запустится?</summary>
+        <p>Если тест не был запущен, стоимость не списывается. Если списание прошло, а услуга не оказалась из-за технической ошибки, сумма возвращается на баланс по обращению в поддержку.</p>
+      </details>
+      <details>
+        <summary>Можно ли вернуть деньги?</summary>
+        <p>Да, неиспользованный остаток баланса возвращается по заявлению на kbsutestsupport@gmail.com. Срок рассмотрения — 10 рабочих дней. Условия — в <a href="oferta.html">оферте</a>.</p>
+      </details>
+      <details>
+        <summary>Это официальный сервис Moodle или вуза?</summary>
+        <p>Нет. Сервис не связан с Moodle, учебным заведением и преподавателями. Использование бота может нарушать правила платформы или вуза — решение и последствия остаются за пользователем.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="disclaimer">
+      <strong>Важно.</strong> Сервис не является представителем Moodle, учебного заведения или преподавателя и не влияет на оценку. Использование бота может нарушать правила платформы дистанционного обучения или учебного заведения; ответственность за такое использование несёт пользователь. Если вы несовершеннолетний, используйте сервис с согласия законного представителя. Условия оказания услуг — в <a href="oferta.html">публичной оферте</a>, обработка данных — в <a href="privacy.html">политике</a>.
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2>Первый тест — в пару сообщений</h2>
+        <p>Откройте бота, войдите и выберите тест. Оплата — с баланса.</p>
+      </div>
+      <a class="btn btn-primary" href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">Открыть бота</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <div class="brand"><span class="logo">T</span>Test Bot</div>
+        <p>Бот для работы с тестами на платформе дистанционного обучения.</p>
+        <p><a href="https://t.me/KBSU_TEST_BOT" target="_blank" rel="noopener">@KBSU_TEST_BOT</a></p>
+      </div>
+      <div>
+        <p><strong>Документы</strong></p>
+        <p><a href="oferta.html">Публичная оферта</a></p>
+        <p><a href="privacy.html">Политика обработки данных</a></p>
+      </div>
+      <div>
+        <p><strong>Поддержка</strong></p>
+        <p><a href="mailto:kbsutestsupport@gmail.com">kbsutestsupport@gmail.com</a></p>
+        <p><a href="tel:+79997277668">+7 999 727-76-68</a></p>
+      </div>
+    </div>
+    <div class="legal">
+      Исполнитель: Мамрешев Амин Сафарбиевич · ИНН 070820226546 · самозанятый (налог на профессиональный доход).<br>
+      Сервис не является представителем Moodle, учебного заведения или преподавателя. Оценка не гарантируется.<br>
+      © 2026 Test Bot
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
